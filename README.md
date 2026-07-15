@@ -23,8 +23,8 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: includable/script-comment-action@v1
+      - uses: actions/checkout@v7
+      - uses: includable/script-comment-action@v3
         with:
           comment-header: "Lint results"
           script: |
@@ -37,7 +37,7 @@ The script runs with `bash -eo pipefail`, matching a regular `shell: bash` step:
 To keep multiple comments from different runs of this action on the same PR, give each one its own `comment-id`:
 
 ```yaml
-      - uses: includable/script-comment-action@v1
+      - uses: includable/script-comment-action@v3
         with:
           comment-id: coverage
           comment-header: "Coverage report"
