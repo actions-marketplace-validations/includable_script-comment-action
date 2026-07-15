@@ -1,0 +1,14 @@
+{
+  "name": "script-comment-action",
+  "version": "1.0.0",
+  "description": "GitHub Action that runs a script and posts its output as a sticky PR comment, failing the check on a non-zero exit code",
+  "private": true,
+  "repository": "github:includable/script-comment-action",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "preview": "node bin/preview.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

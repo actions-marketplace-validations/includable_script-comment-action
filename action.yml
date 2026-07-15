@@ -1,0 +1,48 @@
+name: "Script Comment"
+description: Runs a script and posts its output as a sticky PR comment; the exit code decides whether the action passes or fails.
+author: "Thomas Schoffelen"
+branding:
+  icon: "message-square"
+  color: "blue"
+
+inputs:
+  script:
+    description: "Bash script to run. Its stdout becomes the PR comment body (markdown); a non-zero exit code fails the action."
+    required: true
+  token:
+    description: "GitHub token with `pull-requests: write` permission."
+    required: false
+    default: ${{ github.token }}
+  comment-id:
+    description: "Identifier for the sticky comment, so multiple instances of this action can keep separate comments."
+    required: false
+    default: "script-comment"
+  comment-header:
+    description: "Optional heading shown at the top of the PR comment."
+    required: false
+    default: ""
+  working-directory:
+    description: "Directory to run the script in."
+    required: false
+    default: ""
+
+outputs:
+  exit-code:
+    description: "Exit code of the script."
+    value: ${{ steps.run.outputs.exit-code }}
+
+runs:
+  using: "composite"
+  steps:
+    - id: run
+      uses: actions/github-script@v7
+      env:
+        INPUT_SCRIPT: ${{ inputs.script }}
+        INPUT_COMMENT_ID: ${{ inputs.comment-id }}
+        INPUT_COMMENT_HEADER: ${{ inputs.comment-header }}
+        INPUT_WORKING_DIRECTORY: ${{ inputs.working-directory }}
+      with:
+        github-token: ${{ inputs.token }}
+        script: |
+          const run = require(process.env.GITHUB_ACTION_PATH + '/src/script-comment.js')
+          await run({ github, context, core })
