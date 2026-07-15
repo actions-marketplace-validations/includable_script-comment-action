@@ -64,6 +64,7 @@ To keep multiple comments from different runs of this action on the same PR, giv
 
 - If the script produces **no output**, no comment is posted (and any existing one is deleted) — the exit code still decides pass/fail. This makes "only comment when there's something to say" scripts trivial: stay silent on success.
 - Output longer than GitHub's 65,536-character comment limit is truncated with a notice.
+- On non-`pull_request` events (e.g. `push`, `workflow_dispatch`) the script still runs and the exit code still decides pass/fail — the comment step is skipped with a warning, and the output is written to the action log instead.
 
 ## Previewing locally
 
