@@ -105,15 +105,15 @@ async function runWithEnv(env, mocks) {
 }
 
 const BASE_ENV = {
-  INPUT_SCRIPT: undefined,
-  INPUT_COMMENT_ID: undefined,
-  INPUT_COMMENT_HEADER: undefined,
-  INPUT_WORKING_DIRECTORY: undefined,
+  SCRIPT_COMMENT_SCRIPT: undefined,
+  SCRIPT_COMMENT_ID: undefined,
+  SCRIPT_COMMENT_HEADER: undefined,
+  SCRIPT_COMMENT_WORKING_DIRECTORY: undefined,
 }
 
 test('run creates a comment and passes when the script succeeds', async () => {
   const mocks = makeMocks()
-  await runWithEnv({ ...BASE_ENV, INPUT_SCRIPT: 'echo report' }, mocks)
+  await runWithEnv({ ...BASE_ENV, SCRIPT_COMMENT_SCRIPT: 'echo report' }, mocks)
   assert.strictEqual(mocks.calls.created.length, 1)
   assert.ok(mocks.calls.created[0].body.includes('report'))
   assert.strictEqual(mocks.calls.outputs['exit-code'], 0)
@@ -122,7 +122,7 @@ test('run creates a comment and passes when the script succeeds', async () => {
 
 test('run posts the comment and fails the action on a non-zero exit', async () => {
   const mocks = makeMocks()
-  await runWithEnv({ ...BASE_ENV, INPUT_SCRIPT: 'echo problems found; exit 2' }, mocks)
+  await runWithEnv({ ...BASE_ENV, SCRIPT_COMMENT_SCRIPT: 'echo problems found; exit 2' }, mocks)
   assert.strictEqual(mocks.calls.created.length, 1)
   assert.strictEqual(mocks.calls.outputs['exit-code'], 2)
   assert.match(mocks.calls.failed[0], /exited with code 2/)
@@ -133,7 +133,7 @@ test('run deletes the existing comment when output is empty', async () => {
   const mocks = makeMocks({
     existingComments: [{ id: 7, body: `${marker}\nold output` }],
   })
-  await runWithEnv({ ...BASE_ENV, INPUT_SCRIPT: 'true' }, mocks)
+  await runWithEnv({ ...BASE_ENV, SCRIPT_COMMENT_SCRIPT: 'true' }, mocks)
   assert.deepStrictEqual(mocks.calls.deleted.map((d) => d.comment_id), [7])
   assert.strictEqual(mocks.calls.created.length, 0)
 })
@@ -143,7 +143,7 @@ test('run updates the existing comment in place', async () => {
   const mocks = makeMocks({
     existingComments: [{ id: 7, body: `${marker}\nold output` }],
   })
-  await runWithEnv({ ...BASE_ENV, INPUT_SCRIPT: 'echo new output' }, mocks)
+  await runWithEnv({ ...BASE_ENV, SCRIPT_COMMENT_SCRIPT: 'echo new output' }, mocks)
   assert.strictEqual(mocks.calls.updated.length, 1)
   assert.strictEqual(mocks.calls.updated[0].comment_id, 7)
   assert.ok(mocks.calls.updated[0].body.includes('new output'))
@@ -151,7 +151,7 @@ test('run updates the existing comment in place', async () => {
 
 test('run outside a PR skips the comment but still reports success', async () => {
   const mocks = makeMocks({ eventName: 'push' })
-  await runWithEnv({ ...BASE_ENV, INPUT_SCRIPT: 'echo report' }, mocks)
+  await runWithEnv({ ...BASE_ENV, SCRIPT_COMMENT_SCRIPT: 'echo report' }, mocks)
   assert.strictEqual(mocks.calls.created.length, 0)
   assert.strictEqual(mocks.calls.outputs['exit-code'], 0)
   assert.deepStrictEqual(mocks.calls.failed, [])
@@ -160,7 +160,7 @@ test('run outside a PR skips the comment but still reports success', async () =>
 
 test('run outside a PR still fails on a non-zero exit', async () => {
   const mocks = makeMocks({ eventName: 'workflow_dispatch' })
-  await runWithEnv({ ...BASE_ENV, INPUT_SCRIPT: 'echo problems; exit 5' }, mocks)
+  await runWithEnv({ ...BASE_ENV, SCRIPT_COMMENT_SCRIPT: 'echo problems; exit 5' }, mocks)
   assert.strictEqual(mocks.calls.created.length, 0)
   assert.strictEqual(mocks.calls.outputs['exit-code'], 5)
   assert.match(mocks.calls.failed[0], /exited with code 5/)

@@ -63,17 +63,21 @@ async function findExistingComment(github, { owner, repo, issue_number, marker }
 }
 
 async function run({ github, context, core }) {
-  const script = process.env.INPUT_SCRIPT;
+  // Inputs are passed via SCRIPT_COMMENT_* env vars rather than the
+  // conventional INPUT_* names: the runner auto-exposes github-script's own
+  // `with:` inputs as INPUT_* (notably INPUT_SCRIPT = the JS glue code),
+  // which would override anything we set in the step's `env:`.
+  const script = process.env.SCRIPT_COMMENT_SCRIPT;
   if (!script || !script.trim()) {
     core.setFailed("The `script` input is required.");
     return;
   }
 
-  const marker = buildMarker(process.env.INPUT_COMMENT_ID);
-  const header = process.env.INPUT_COMMENT_HEADER || "";
+  const marker = buildMarker(process.env.SCRIPT_COMMENT_ID);
+  const header = process.env.SCRIPT_COMMENT_HEADER || "";
 
   const { output, exitCode } = runScript(script, {
-    cwd: process.env.INPUT_WORKING_DIRECTORY || undefined,
+    cwd: process.env.SCRIPT_COMMENT_WORKING_DIRECTORY || undefined,
   });
   core.setOutput("exit-code", exitCode);
   core.info(`Script exited with code ${exitCode} (${output.length} bytes of output).`);

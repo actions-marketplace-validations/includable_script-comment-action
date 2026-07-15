@@ -37,10 +37,13 @@ runs:
     - id: run
       uses: actions/github-script@v9
       env:
-        INPUT_SCRIPT: ${{ inputs.script }}
-        INPUT_COMMENT_ID: ${{ inputs.comment-id }}
-        INPUT_COMMENT_HEADER: ${{ inputs.comment-header }}
-        INPUT_WORKING_DIRECTORY: ${{ inputs.working-directory }}
+        # Not INPUT_*: the runner auto-sets INPUT_* from github-script's own
+        # `with:` inputs (INPUT_SCRIPT would become the JS glue code below),
+        # overriding anything set here.
+        SCRIPT_COMMENT_SCRIPT: ${{ inputs.script }}
+        SCRIPT_COMMENT_ID: ${{ inputs.comment-id }}
+        SCRIPT_COMMENT_HEADER: ${{ inputs.comment-header }}
+        SCRIPT_COMMENT_WORKING_DIRECTORY: ${{ inputs.working-directory }}
       with:
         github-token: ${{ inputs.token }}
         script: |
