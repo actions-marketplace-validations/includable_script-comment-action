@@ -63,21 +63,12 @@ async function findExistingComment(github, { owner, repo, issue_number, marker }
 }
 
 async function run({ github, context, core }) {
-  const pr = context.payload.pull_request;
-  if (!pr) {
-    core.setFailed(
-      `This action must run on a pull_request event (got "${context.eventName}").`,
-    );
-    return;
-  }
-
   const script = process.env.INPUT_SCRIPT;
   if (!script || !script.trim()) {
     core.setFailed("The `script` input is required.");
     return;
   }
 
-  const { owner, repo } = context.repo;
   const marker = buildMarker(process.env.INPUT_COMMENT_ID);
   const header = process.env.INPUT_COMMENT_HEADER || "";
 
@@ -86,6 +77,24 @@ async function run({ github, context, core }) {
   });
   core.setOutput("exit-code", exitCode);
   core.info(`Script exited with code ${exitCode} (${output.length} bytes of output).`);
+
+  const pr = context.payload.pull_request;
+  if (pr) {
+    await syncComment({ github, core, context, pr, marker, header, output });
+  } else {
+    core.warning(
+      `Not a pull_request event (got "${context.eventName}"); skipping the PR comment.`,
+    );
+    if (output.trim()) core.info(`Script output:\n${output.trim()}`);
+  }
+
+  if (exitCode !== 0) {
+    core.setFailed(`Script exited with code ${exitCode}.`);
+  }
+}
+
+async function syncComment({ github, core, context, pr, marker, header, output }) {
+  const { owner, repo } = context.repo;
 
   const existing = await findExistingComment(github, {
     owner,
@@ -129,10 +138,6 @@ async function run({ github, context, core }) {
       });
       core.info(`Created comment ${data.id}.`);
     }
-  }
-
-  if (exitCode !== 0) {
-    core.setFailed(`Script exited with code ${exitCode}.`);
   }
 }
 

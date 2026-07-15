@@ -56,8 +56,8 @@ test('buildCommentBody truncates to the GitHub size limit', () => {
 })
 
 // Minimal stand-ins for the objects actions/github-script provides.
-function makeMocks({ existingComments = [] } = {}) {
-  const calls = { created: [], updated: [], deleted: [], failed: [], outputs: {} }
+function makeMocks({ existingComments = [], eventName = 'pull_request' } = {}) {
+  const calls = { created: [], updated: [], deleted: [], failed: [], warnings: [], outputs: {} }
   const github = {
     paginate: async () => existingComments,
     rest: {
@@ -74,13 +74,15 @@ function makeMocks({ existingComments = [] } = {}) {
   }
   const core = {
     info: () => {},
+    warning: (msg) => calls.warnings.push(msg),
     setOutput: (k, v) => (calls.outputs[k] = v),
     setFailed: (msg) => calls.failed.push(msg),
   }
   const context = {
-    eventName: 'pull_request',
+    eventName,
     repo: { owner: 'me', repo: 'proj' },
-    payload: { pull_request: { number: 12 } },
+    payload:
+      eventName === 'pull_request' ? { pull_request: { number: 12 } } : {},
   }
   return { github, core, context, calls }
 }
@@ -145,6 +147,23 @@ test('run updates the existing comment in place', async () => {
   assert.strictEqual(mocks.calls.updated.length, 1)
   assert.strictEqual(mocks.calls.updated[0].comment_id, 7)
   assert.ok(mocks.calls.updated[0].body.includes('new output'))
+})
+
+test('run outside a PR skips the comment but still reports success', async () => {
+  const mocks = makeMocks({ eventName: 'push' })
+  await runWithEnv({ ...BASE_ENV, INPUT_SCRIPT: 'echo report' }, mocks)
+  assert.strictEqual(mocks.calls.created.length, 0)
+  assert.strictEqual(mocks.calls.outputs['exit-code'], 0)
+  assert.deepStrictEqual(mocks.calls.failed, [])
+  assert.match(mocks.calls.warnings[0], /skipping the PR comment/)
+})
+
+test('run outside a PR still fails on a non-zero exit', async () => {
+  const mocks = makeMocks({ eventName: 'workflow_dispatch' })
+  await runWithEnv({ ...BASE_ENV, INPUT_SCRIPT: 'echo problems; exit 5' }, mocks)
+  assert.strictEqual(mocks.calls.created.length, 0)
+  assert.strictEqual(mocks.calls.outputs['exit-code'], 5)
+  assert.match(mocks.calls.failed[0], /exited with code 5/)
 })
 
 test('run fails without posting when script input is missing', async () => {
